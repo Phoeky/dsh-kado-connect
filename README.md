@@ -1,53 +1,121 @@
+<div align="center">
+
 # dsh-kado-connect
 
-将 [Kado](https://api.kado.so/v1) OpenAI 兼容模型供应商接入 DeepSeek Harness 的官方风格插件包（含 **设置 → Kado** 管理界面）。
+**将 Kado（api.kado.so）OpenAI 兼容模型接入 DeepSeek Harness**
 
-## 安装方式
+[![npm version](https://img.shields.io/npm/v/dsh-kado-connect?color=blue)](https://www.npmjs.com/package/dsh-kado-connect)
+[![npm downloads](https://img.shields.io/npm/dm/dsh-kado-connect)](https://www.npmjs.com/package/dsh-kado-connect)
+[![license](https://img.shields.io/npm/l/dsh-kado-connect)](./LICENSE)
 
-在 DeepSeek Harness 的 **插件管理** 页面中搜索或通过包名安装：
+</div>
+
+> 注册独立模型供应商路由 `kado`，内置 **设置 → Kado** 管理页：密钥管理、连通性测试、模型目录同步、代理配置，以及 429 限流时自动轮换 `safety_identifier`。
+
+## 目录
+
+- [安装](#安装)
+- [快速开始](#快速开始)
+- [功能特性](#功能特性)
+- [配置项](#配置项)
+- [限流与 429 自愈](#限流与-429-自愈)
+- [已知限制](#已知限制)
+- [代理与网络](#代理与网络)
+- [故障排查](#故障排查)
+- [开发](#开发)
+- [License](#license)
+
+## 安装
+
+在 DeepSeek Harness 的 **插件管理** 页面搜索并安装：
 
 ```text
 dsh-kado-connect
 ```
 
-启用后刷新界面，即可在 **设置 → Kado** 中填入 Kado API Key（自动安全保存至 DSH 凭据存储 `KADO_API_KEY`），并直接在模型选择器中使用 `kado` 分组。
+启用后刷新界面即可在 **设置 → Kado** 中配置；插件升级后重新加载插件即可生效。
+
+## 快速开始
+
+1. 打开 **设置 → Kado**
+2. 填入 Kado API Key（保存至 DSH 凭据存储 `KADO_API_KEY`）
+3. 点击 **测试连接** 验证连通性
+4. 在模型选择器中选择 `kado` 分组下的模型
 
 ## 功能特性
 
-- 提供专属设置页 **设置 → Kado**：可查看注册状态与已注册模型、一键测试连接延迟、刷新上游模型目录、安全更新或清除 DSH 凭据存储中的 `KADO_API_KEY`，以及在线调整 API 地址、代理地址、自定义 `safety_identifier`、上下文窗口与最大输出参数。
-- 注册独立模型供应商路由 `kado`（显示名 `Kado`），默认提供 `kado` 与 `kado-overflow` 模型，并在启动后后台同步 `/v1/models` 目录。
-- 自动在每个 JSON 请求体顶层注入稳定、非 PII 的 `safety_identifier`（默认使用 `$DSH_HOME/.anonymous-user-id` 的 SHA-256 哈希，64 位十六进制，不随会话轮换），满足 Kado 商业 API Key 协议要求。
-- 遇到上游 HTTP 429（限流）时自动**重新生成**一个全新的非 PII `safety_identifier` 并重试当前请求（最多 2 次，优先遵循 `Retry-After`，否则指数退避）；轮换后的标识符立即用于后续请求，且不会持久化——插件重启后恢复配置中的稳定值。设置页会显示累计轮换次数与最近轮换时间，并可用「遇到 429 自动重新生成 safety_identifier」开关关闭该行为。
-- 凭据通过 DSH 凭据存储管理（默认读取 `KADO_API_KEY`），不把明文密钥写入插件源码或配置文件。
-- 支持流式输出、`reasoning_content` 思考过程、`reasoning_effort`（`off`/`minimal`/`low`/`medium`/`high`/`xhigh`/`max`）以及工具调用。
-- 仅声明纯文本输入模态（`text`），与上游 `api.kado.so` 实际能力一致。
-- 零外部运行时依赖：支持直连、环境变量代理、显式 `proxyUrl` 配置，以及在 Windows 直连受阻时自动探测本机代理地址并通过 Node 标准库 HTTP CONNECT 隧道转发。
+| 特性 | 说明 |
+| --- | --- |
+| **专属设置页** | 状态概览、测试连接与延迟、刷新模型目录、密钥管理 |
+| **独立供应商路由** | `kado`，默认模型 `kado` / `kado-overflow`，后台同步 `/v1/models` |
+| **safety_identifier** | 自动注入稳定、非 PII 的 SHA-256 标识符（64 位十六进制） |
+| **429 自动恢复** | 限流时自动轮换标识符并重试，最多 2 次 |
+| **凭据安全** | 通过 DSH 凭据存储管理，不写入源码或配置文件 |
+| **协议支持** | 流式输出、`reasoning_content`、`reasoning_effort` 7 档、工具调用 |
+| **代理支持** | 直连 / 环境变量 / 显式 `proxyUrl` / Windows 自动探测 |
 
-## 主要配置项
+## 配置项
 
 | 字段 | 默认值 | 说明 |
 | --- | --- | --- |
-| `baseUrl` | `https://api.kado.so/v1` | Kado OpenAI 兼容 API 根地址 |
+| `baseUrl` | `https://api.kado.so/v1` | API 根地址 |
 | `apiKeyEnv` | `KADO_API_KEY` | DSH 凭据存储中的密钥引用名 |
-| `apiKey` | `""` | 可选的直接 API Key 覆盖值（优先于 `apiKeyEnv`） |
-| `safetyIdentifier` | `""` | 可选的固定 `safety_identifier`（留空则自动基于本机匿名 ID 生成稳定的 SHA-256 哈希） |
-| `rotateSafetyIdentifierOn429` | `true` | 遇到 HTTP 429 时自动重新生成 `safety_identifier` 并重试当前请求（最多 2 次） |
-| `proxyUrl` | `""` | 可选代理地址（例如 `http://127.0.0.1:7897`；留空则自动遵循环境变量并在必要时回退本机代理） |
-| `models` | `["kado", "kado-overflow"]` | 默认模型 ID 列表 |
-| `discoverModels` | `true` | 启动后是否后台调用 `/v1/models` 同步可用模型 |
-| `contextWindow` | `1048576` | 模型上下文窗口大小（实测 `kado` / `kado-overflow` 上限均为 1,048,576） |
-| `maxTokens` | `32768` | 模型单次最大输出 token 数 |
+| `apiKey` | `""` | 可直接覆盖的 API Key（优先于凭据存储） |
+| `safetyIdentifier` | `""` | 固定标识符；留空自动生成 |
+| `rotateSafetyIdentifierOn429` | `true` | 429 时自动轮换并重试（最多 2 次） |
+| `proxyUrl` | `""` | 代理地址；留空自动检测 |
+| `models` | `["kado", "kado-overflow"]` | 默认模型列表 |
+| `discoverModels` | `true` | 启动后同步 `/v1/models` |
+| `contextWindow` | `1048576` | 上下文窗口（实测 1M） |
+| `maxTokens` | `16384` | 单次最大输出（实测上限 16,384） |
 
-## 使用限制
+## 限流与 429 自愈
 
-- 当前上游接口仅接受文本输入，不支持图片附件直传。
-- 经实测 `kado` 与 `kado-overflow` 模型上下文窗口均为 `1,048,576` tokens（1M），但上游网关限制单次 HTTP 请求体最大为 **2 MiB (`2,097,152` 字节)**，超出将返回 HTTP 413。
-- 实测限流为**每日公平使用额度，按 `safety_identifier` 维度独立累计**：同一标识符累计约 **2,000,000 计费 token（不含 prompt 缓存命中）** 后，当天后续请求全部返回 HTTP 429（`rate_limit_exceeded`，错误信息 `Daily per-user fair-use limit reached. Resets at 00:00 UTC.`，`Retry-After` 指向 UTC 00:00）。
-- **换用新的 `safety_identifier` 可立即恢复**：同一账号下各标识符的额度彼此独立，无需等待次日重置。插件默认在 429 时自动轮换并重试，正是利用这一点。
-- prompt 缓存命中的 token 不计入该额度，因此带相同长前缀的重复请求实际消耗更低。
-- 触发 429 后插件默认会轮换 `safety_identifier` 并重试当前请求，最多 2 次；若上游仍返回 429，则把原始错误交给 DSH 的常规重试策略处理。
-- 轮换只重置该标识符的每日额度，不代表能绕过账号级/平台级其他限制（并发、风控、IP 等）；轮换值仅保存在当前进程内存中，插件重启后会恢复配置中的稳定值（若该值当日额度已用尽，会自动再次轮换）。
+实测 Kado 的限流是**按 `safety_identifier` 维度独立累计的每日公平使用额度**：
+
+| 项目 | 实测结果 |
+| --- | --- |
+| 额度 | 约 **2,000,000 计费 token / 标识符 / 天**（不含 prompt 缓存命中） |
+| 重置 | 每日 **UTC 00:00** |
+| 触发 | `HTTP 429`，`rate_limit_exceeded` |
+| 恢复 | 换新 `safety_identifier` 立即恢复，无需等待重置 |
+
+插件默认在 429 时自动轮换标识符并重试当前请求（最多 2 次，优先遵循 `Retry-After`，否则指数退避）。轮换值仅保存在进程内存中，重启后恢复稳定值；若该值当天已用尽，会自动再次轮换。
+
+## 已知限制
+
+| 项目 | 限制 |
+| --- | --- |
+| 输入模态 | 纯文本，不支持图片附件 |
+| 请求体 | 2 MiB（`2,097,152` 字节），超出返回 HTTP 413 |
+| 单次输出 | 16,384 token；`max_tokens` 设更大也会被截断 |
+| 非流式长输出 | 约 60 秒后可能被 Cloudflare 502 截断，建议使用流式 |
+
+## 代理与网络
+
+- 直连失败时自动读取 Windows 系统代理（`ProxyServer`）
+- 支持 `HTTPS_PROXY` / `HTTP_PROXY` 环境变量
+- 可在设置页或 `proxyUrl` 中显式指定代理
+- 代理隧道使用 Node 标准库实现，零外部运行时依赖
+
+## 故障排查
+
+| 现象 | 处理 |
+| --- | --- |
+| 未配置密钥 | 在设置页保存 Key，或设置环境变量 `KADO_API_KEY` |
+| 连接测试失败 | 检查网络/代理；直连受阻时填写代理地址 |
+| 持续 429 | 确认「遇到 429 自动重新生成 safety_identifier」已开启；轮换 2 次仍失败说明是账号级限制 |
+| 413 请求体过大 | 减少上下文长度或附件 |
+
+## 开发
+
+```bash
+git clone https://github.com/Phoeky/dsh-kado-connect.git
+cd dsh-kado-connect
+```
+
+将本目录链接到 DSH profile 的 `node_modules/dsh-kado-connect` 即可热调试，修改 `lib/` 后重新加载插件生效。
 
 ## License
 
-MIT
+[MIT](./LICENSE)

@@ -1,6 +1,6 @@
 {
   "name": "dsh-kado-connect",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Connect the Kado API provider (https://api.kado.so/v1) to DeepSeek Harness with automatic stable safety_identifier injection, proxy fallback, and a Settings UI.",
   "type": "module",
   "license": "MIT",
