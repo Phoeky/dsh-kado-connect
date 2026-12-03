@@ -1,0 +1,66 @@
+{
+  "name": "dsh-kado-connect",
+  "version": "1.0.0",
+  "description": "Connect the Kado API provider (https://api.kado.so/v1) to DeepSeek Harness with automatic stable safety_identifier injection, proxy fallback, and a Settings UI.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Phoeky",
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "dsh-bundle",
+    "kado",
+    "llm",
+    "provider",
+    "openai-compatible"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Phoeky/dsh-kado-connect.git"
+  },
+  "homepage": "https://github.com/Phoeky/dsh-kado-connect#readme",
+  "bugs": {
+    "url": "https://github.com/Phoeky/dsh-kado-connect/issues"
+  },
+  "main": "./lib/host.js",
+  "exports": {
+    ".": "./lib/host.js",
+    "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-credentials": ">=0.2.0-rc.1 <0.3.0-0",
+    "@deepseek-ai/dsh-llm": ">=0.2.0-rc.1 <0.3.0-0",
+    "@deepseek-ai/dsh-llm-pi-ai": ">=0.2.0-rc.1 <0.3.0-0",
+    "@deepseek-ai/schemastery": ">=3.18.0 <4.0.0",
+    "@earendil-works/pi-ai": ">=1.0.0 <2.0.0"
+  }
+}

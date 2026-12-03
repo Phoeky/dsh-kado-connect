@@ -1,0 +1,6 @@
+- insert:
+    - id: kado-connect
+      name: dsh-kado-connect
+      config:
+        baseUrl: https://api.kado.so/v1
+        apiKeyEnv: KADO_API_KEY
