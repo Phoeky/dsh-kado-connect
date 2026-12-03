@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Kado 模型供应商",
-    "description": "将 Kado（https://api.kado.so/v1）接入 DeepSeek Harness，内置「设置 → Kado」管理页，支持密钥管理、连通性测试、模型刷新、代理配置与自动稳定 safety_identifier 注入。"
+    "description": "将 Kado（https://api.kado.so/v1）接入 DeepSeek Harness，内置「设置 → Kado」管理页，支持密钥管理、连通性测试、模型刷新、代理配置、自动稳定 safety_identifier 注入，以及遇到 HTTP 429 时自动轮换标识符重试。"
   }
 }

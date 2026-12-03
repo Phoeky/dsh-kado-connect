@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Kado provider",
-    "description": "Connects the Kado OpenAI-compatible provider (https://api.kado.so/v1) to DeepSeek Harness with a dedicated Settings > Kado page for key management, connection testing, model refresh, proxy settings, and automatic stable safety_identifier injection."
+    "description": "Connects the Kado OpenAI-compatible provider (https://api.kado.so/v1) to DeepSeek Harness with a dedicated Settings > Kado page for key management, connection testing, model refresh, proxy settings, automatic stable safety_identifier injection, and safety_identifier rotation with retry on HTTP 429."
   }
 }
