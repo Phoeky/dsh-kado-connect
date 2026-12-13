@@ -1,6 +1,6 @@
 {
   "name": "dsh-kado-connect",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "Connect the Kado API provider (https://api.kado.so/v1) to DeepSeek Harness with automatic stable safety_identifier injection, proxy fallback, and a Settings UI.",
   "type": "module",
   "license": "MIT",
@@ -43,6 +43,9 @@
     "access": "public",
     "registry": "https://registry.npmjs.org"
   },
+  "engines": {
+    "dsh": ">=0.3.0-rc.1"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
@@ -57,10 +60,10 @@
     }
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-credentials": ">=0.2.0-rc.1 <0.3.0-0",
-    "@deepseek-ai/dsh-llm": ">=0.2.0-rc.1 <0.3.0-0",
-    "@deepseek-ai/dsh-llm-pi-ai": ">=0.2.0-rc.1 <0.3.0-0",
+    "@deepseek-ai/dsh-credentials": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-llm": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-llm-pi-ai": ">=0.3.0-rc.1",
     "@deepseek-ai/schemastery": ">=3.18.0 <4.0.0",
-    "@earendil-works/pi-ai": ">=1.0.0 <2.0.0"
+    "@earendil-works/pi-ai": ">=1.9.0 <2.0.0"
   }
 }
