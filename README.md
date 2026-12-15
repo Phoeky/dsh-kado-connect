@@ -64,7 +64,7 @@ dsh-kado-connect
 | `apiKeyEnv` | `KADO_API_KEY` | DSH 凭据存储中的密钥引用名 |
 | `apiKey` | `""` | 可直接覆盖的 API Key（优先于凭据存储） |
 | `safetyIdentifier` | `""` | 固定标识符；留空自动生成 |
-| `rotateSafetyIdentifierOn429` | `true` | 429 时自动轮换并重试（最多 2 次） |
+| `rotateSafetyIdentifierOn429` | `false` | 429 时自动轮换并重试（默认关闭；违反 Kado 政策，可能导致账号被封禁） |
 | `proxyUrl` | `""` | 代理地址；留空自动检测 |
 | `models` | `["kado", "kado-overflow"]` | 默认模型列表 |
 | `discoverModels` | `true` | 启动后同步 `/v1/models` |
@@ -82,7 +82,7 @@ dsh-kado-connect
 | 触发 | `HTTP 429`，`rate_limit_exceeded` |
 | 恢复 | 换新 `safety_identifier` 立即恢复，无需等待重置 |
 
-插件默认在 429 时自动轮换标识符并重试当前请求（最多 2 次，优先遵循 `Retry-After`，否则指数退避）。轮换值仅保存在进程内存中，重启后恢复稳定值；若该值当天已用尽，会自动再次轮换。
+> **注意**：轮换 `safety_identifier` 以绕过限流违反 [Kado 政策](https://kado.so/docs/authentication/api-keys#identifying-end-users-safety_identifier)，可能导致账号或工作区被封禁，因此 `rotateSafetyIdentifierOn429` 默认已关闭。请保持 `safety_identifier` 稳定，并在遇到 429 时等待额度重置。
 
 ## 已知限制
 
