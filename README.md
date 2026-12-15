@@ -10,7 +10,7 @@
 
 </div>
 
-> 注册独立模型供应商路由 `kado`，内置 **设置 → Kado** 管理页：密钥管理、连通性测试、模型目录同步、代理配置，以及 429 限流时自动轮换 `safety_identifier`。
+> 注册独立模型供应商路由 `kado`，内置 **设置 → Kado** 管理页：密钥管理、连通性测试、模型目录同步、代理配置，以及稳定的 `safety_identifier` 注入。
 
 ## 目录
 
@@ -18,7 +18,7 @@
 - [快速开始](#快速开始)
 - [功能特性](#功能特性)
 - [配置项](#配置项)
-- [限流与 429 自愈](#限流与-429-自愈)
+- [限流与 429 处理](#限流与-429-处理)
 - [已知限制](#已知限制)
 - [代理与网络](#代理与网络)
 - [故障排查](#故障排查)
@@ -51,7 +51,7 @@ dsh-kado-connect
 | **专属设置页** | 状态概览、测试连接与延迟、刷新模型目录、密钥管理 |
 | **独立供应商路由** | `kado`，默认模型 `kado` / `kado-overflow`，后台同步 `/v1/models` |
 | **safety_identifier** | 自动注入稳定、非 PII 的 SHA-256 标识符（64 位十六进制） |
-| **429 自动恢复** | 限流时自动轮换标识符并重试，最多 2 次 |
+| **429 处理** | 保持 `safety_identifier` 稳定，默认不轮换；遇到 429 时等待额度重置 |
 | **凭据安全** | 通过 DSH 凭据存储管理，不写入源码或配置文件 |
 | **协议支持** | 流式输出、`reasoning_content`、`reasoning_effort` 7 档、工具调用 |
 | **代理支持** | 直连 / 环境变量 / 显式 `proxyUrl` / Windows 自动探测 |
@@ -71,7 +71,7 @@ dsh-kado-connect
 | `contextWindow` | `1048576` | 上下文窗口（实测 1M） |
 | `maxTokens` | `16384` | 单次最大输出（实测上限 16,384） |
 
-## 限流与 429 自愈
+## 限流与 429 处理
 
 实测 Kado 的限流是**按 `safety_identifier` 维度独立累计的每日公平使用额度**：
 
@@ -80,7 +80,7 @@ dsh-kado-connect
 | 额度 | 约 **2,000,000 计费 token / 标识符 / 天**（不含 prompt 缓存命中） |
 | 重置 | 每日 **UTC 00:00** |
 | 触发 | `HTTP 429`，`rate_limit_exceeded` |
-| 恢复 | 换新 `safety_identifier` 立即恢复，无需等待重置 |
+| 触发后 | 等待每日 **UTC 00:00** 额度重置 |
 
 > **注意**：轮换 `safety_identifier` 以绕过限流违反 [Kado 政策](https://kado.so/docs/authentication/api-keys#identifying-end-users-safety_identifier)，可能导致账号或工作区被封禁，因此 `rotateSafetyIdentifierOn429` 默认已关闭。请保持 `safety_identifier` 稳定，并在遇到 429 时等待额度重置。
 
@@ -106,7 +106,7 @@ dsh-kado-connect
 | --- | --- |
 | 未配置密钥 | 在设置页保存 Key，或设置环境变量 `KADO_API_KEY` |
 | 连接测试失败 | 检查网络/代理；直连受阻时填写代理地址 |
-| 持续 429 | 确认「遇到 429 自动重新生成 safety_identifier」已开启；轮换 2 次仍失败说明是账号级限制 |
+| 持续 429 | 当日公平使用额度已用尽，等待 UTC 00:00 重置；请勿轮换 `safety_identifier`（违反 Kado 政策，可能导致封禁） |
 | 413 请求体过大 | 减少上下文长度或附件 |
 
 ## 开发
