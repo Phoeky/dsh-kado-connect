@@ -120,4 +120,4 @@ cd dsh-kado-connect
 
 ## License
 
-[MIT](./LICENSE)
+[MITNC-1.0](./LICENSE)
